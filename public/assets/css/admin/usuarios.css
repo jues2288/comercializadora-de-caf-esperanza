@@ -1,0 +1,122 @@
+/* === Estilos Generales === */
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background-color: #f4f6f8;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* === Contenedor Principal === */
+h1 {
+  text-align: center;
+  color: #0078d7;
+  margin-top: 30px;
+}
+
+p {
+  text-align: center;
+  font-size: 1rem;
+  color: #555;
+}
+
+/* === Navegación === */
+nav {
+  text-align: center;
+  margin: 20px 0;
+}
+
+nav a {
+  text-decoration: none;
+  color: white;
+  background-color: #0078d7;
+  padding: 10px 20px;
+  border-radius: 6px;
+  transition: background 0.3s ease;
+}
+
+nav a:hover {
+  background-color: #005fa3;
+}
+
+/* === Tabla === */
+table {
+  width: 90%;
+  margin: 30px auto;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+th {
+  background-color: #0078d7;
+  color: #fff;
+  text-align: left;
+  padding: 12px;
+  font-size: 1rem;
+}
+
+td {
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+  font-size: 0.95rem;
+}
+
+tr:hover {
+  background-color: #f1f8ff;
+}
+
+/* === Formularios dentro de la tabla === */
+select {
+  padding: 5px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background-color: #f9f9f9;
+  font-size: 0.9rem;
+}
+
+button {
+  background-color: #0078d7;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background-color: #005fa3;
+}
+
+/* === Enlace de Eliminar === */
+a[href*="eliminar"] {
+  color: #d9534f;
+  text-decoration: none;
+  font-weight: bold;
+  transition: color 0.3s ease;
+}
+
+a[href*="eliminar"]:hover {
+  color: #b52b27;
+}
+
+/* === Responsivo === */
+@media (max-width: 768px) {
+  table {
+    width: 100%;
+    font-size: 0.85rem;
+  }
+
+  th, td {
+    padding: 8px;
+  }
+
+  nav a {
+    display: block;
+    margin: 10px auto;
+    width: 80%;
+  }
+}

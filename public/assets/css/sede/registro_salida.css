@@ -1,0 +1,121 @@
+/* ====== ESTILOS GENERALES ====== */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f5f8fc;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* ====== CONTENEDOR PRINCIPAL ====== */
+.contenedor {
+  max-width: 600px;
+  margin: 60px auto;
+  background: #fff;
+  padding: 35px 40px;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0, 120, 215, 0.15);
+  text-align: center;
+}
+
+/* ====== TITULOS ====== */
+h2, h1 {
+  color: #0078d7;
+  margin-bottom: 25px;
+  font-size: 1.8rem;
+}
+
+/* ====== FORMULARIO ====== */
+form {
+  text-align: left;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+select,
+input[type="number"] {
+  width: 100%;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  margin-bottom: 18px;
+  font-size: 15px;
+  transition: border-color 0.3s ease;
+}
+
+select:focus,
+input:focus {
+  border-color: #0078d7;
+  outline: none;
+}
+
+/* ====== BOTÓN ====== */
+button {
+  background-color: #0078d7;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+  transition: background 0.3s;
+}
+
+button:hover {
+  background-color: #005fa3;
+}
+
+/* ====== MENSAJES ====== */
+p {
+  font-weight: 500;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+p:contains('correctamente') {
+  background-color: #e6f5e8;
+  color: #00783d;
+}
+
+p:contains('inválida'),
+p:contains('mayor') {
+  background-color: #ffe6e6;
+  color: #b30000;
+}
+
+/* ====== ENLACES ====== */
+a {
+  color: #0078d7;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+a:hover {
+  color: #005fa3;
+}
+
+/* ====== RESPONSIVO ====== */
+@media (max-width: 600px) {
+  .contenedor {
+    margin: 20px;
+    padding: 25px;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  button {
+    font-size: 15px;
+  }
+}

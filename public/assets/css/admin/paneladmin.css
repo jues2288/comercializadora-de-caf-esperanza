@@ -1,0 +1,154 @@
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 0;
+}
+
+.contenedor {
+    padding: 20px 40px;
+}
+
+header {
+    background: #0078d7;
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header h2 {
+    margin-top: 5px;
+    font-weight: normal;
+}
+
+nav ul {
+    list-style: none;
+    padding: 0;
+    margin-top: 15px;
+    display: flex;
+    gap: 15px;
+}
+
+nav ul li a {
+    text-decoration: none;
+    color: #0078d7;
+    background: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+nav ul li a:hover {
+    background: #005fa3;
+    color: #fff;
+}
+
+/* Estructura principal: izquierda (sedes) y derecha (totalidad) */
+.panel-central {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr; /* izquierda más ancha */
+    gap: 25px;
+    align-items: start;
+}
+
+.seccion-sedes h2 {
+    color: #333;
+}
+
+.grid-sedes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.tarjeta-sede {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 15px;
+    transition: 0.3s;
+}
+
+.tarjeta-sede:hover {
+    transform: translateY(-4px);
+}
+
+.tarjeta-sede h3 {
+    text-align: center;
+    color: #0078d7;
+    margin-bottom: 10px;
+}
+
+.tarjeta-sede table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.tarjeta-sede th, .tarjeta-sede td {
+    padding: 6px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+.tarjeta-sede th {
+    background: #f0f0f0;
+}
+
+/* Panel de Totales (derecha) */
+.seccion-totalidad {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    padding: 20px;
+    position: sticky;
+    top: 20px;
+    height: fit-content;
+}
+
+.seccion-totalidad h2 {
+    text-align: center;
+    color: #0078d7;
+    margin-bottom: 15px;
+}
+
+.tabla-totalidad {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.tabla-totalidad th, .tabla-totalidad td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: left;
+    font-size: 15px;
+}
+
+.tabla-totalidad th {
+    background: #0078d7;
+    color: white;
+}
+
+.tabla-totalidad tr:nth-child(even) {
+    background: #f9f9f9;
+}
+
+/* Adaptable */
+@media (max-width: 992px) {
+    .panel-central {
+        grid-template-columns: 1fr;
+    }
+
+    .seccion-totalidad {
+        position: relative;
+        top: 0;
+        margin-top: 20px;
+    }
+}

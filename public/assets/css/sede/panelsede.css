@@ -1,0 +1,119 @@
+/* ====== ESTILOS GENERALES ====== */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f5f8fc;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* ====== CONTENEDOR PRINCIPAL ====== */
+.contenedor {
+  max-width: 900px;
+  margin: 50px auto;
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 0 15px rgba(0, 120, 215, 0.1);
+}
+
+/* ====== TITULOS ====== */
+h1, h2, h3 {
+  color: #0078d7;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: normal;
+}
+
+h3 {
+  font-size: 20px;
+  margin-top: 30px;
+  text-align: left;
+}
+
+/* ====== NAVEGACIÓN ====== */
+nav {
+  text-align: center;
+  margin: 20px 0;
+}
+
+nav ul {
+  list-style: none;
+  padding: 0;
+  display: inline-flex;
+  gap: 15px;
+}
+
+nav ul li {
+  background: #0078d7;
+  border-radius: 8px;
+  transition: 0.3s ease;
+}
+
+nav ul li:hover {
+  background: #005a9e;
+}
+
+nav ul li a {
+  display: block;
+  color: white;
+  text-decoration: none;
+  padding: 10px 18px;
+  font-weight: 500;
+}
+
+/* ====== TABLAS ====== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+th {
+  background-color: #0078d7;
+  color: white;
+  padding: 10px;
+  text-align: left;
+}
+
+td {
+  border-bottom: 1px solid #ccc;
+  padding: 10px;
+}
+
+tr:nth-child(even) {
+  background-color: #f3f6fa;
+}
+
+/* ====== BOTONES ====== */
+button, .btn {
+  background-color: #0078d7;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+button:hover, .btn:hover {
+  background-color: #005a9e;
+}
+
+/* ====== TEXTO ADICIONAL ====== */
+p {
+  text-align: center;
+  font-size: 15px;
+}
+
+strong {
+  color: #0078d7;
+}

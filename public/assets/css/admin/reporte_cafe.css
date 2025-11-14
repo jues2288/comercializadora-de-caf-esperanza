@@ -1,0 +1,141 @@
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background-color: #f3f7fb;
+  margin: 0;
+  padding: 0;
+}
+
+.reporte-container {
+  max-width: 800px;
+  background: #ffffff;
+  margin: 50px auto;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+h2 {
+  text-align: center;
+  color: #1e3a8a; /* Azul fuerte */
+  margin-bottom: 20px;
+}
+
+.form-fecha {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.form-fecha label {
+  font-weight: bold;
+  color: #333;
+}
+
+.form-fecha input[type="date"] {
+  padding: 8px 10px;
+  margin-left: 10px;
+  border: 1px solid #1e40af;
+  border-radius: 5px;
+}
+
+.btn-buscar {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-left: 8px;
+}
+
+.btn-buscar:hover {
+  background-color: #1d4ed8;
+}
+
+.btn-volver {
+  margin-left: 10px;
+  text-decoration: none;
+  color: #2563eb;
+  font-weight: bold;
+}
+
+h3 {
+  text-align: center;
+  color: #0f172a;
+}
+
+h3 span {
+  color: #1d4ed8;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  font-size: 16px;
+}
+
+th {
+  background-color: #2563eb;
+  color: white;
+  padding: 10px;
+}
+
+td {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+}
+
+tr:nth-child(even) {
+  background-color: #f1f5f9;
+}
+
+.total-general {
+  text-align: right;
+  margin-top: 15px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.acciones {
+  text-align: center;
+  margin-top: 25px;
+}
+
+.btn-pdf, .btn-excel {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  margin: 5px;
+  cursor: pointer;
+  font-size: 15px;
+  transition: all 0.3s ease;
+}
+
+.btn-pdf {
+  background-color: #ef4444;
+  color: white;
+}
+
+.btn-pdf:hover {
+  background-color: #dc2626;
+}
+
+.btn-excel {
+  background-color: #16a34a;
+  color: white;
+}
+
+.btn-excel:hover {
+  background-color: #15803d;
+}
+
+/* Modo impresión para PDF */
+@media print {
+  .form-fecha, .acciones, .btn-volver {
+    display: none;
+  }
+  .reporte-container {
+    box-shadow: none;
+    border: none;
+  }
+}
