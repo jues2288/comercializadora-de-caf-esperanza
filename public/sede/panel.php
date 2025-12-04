@@ -54,6 +54,8 @@ $productos = $resultProductos->fetch_all(MYSQLI_ASSOC);
                 <li><a href="entrada.php">📥 Registrar Entrada</a></li>
                 <li><a href="salida.php">📤 Registrar Salida</a></li>
                 <li><a href="actualizar_cantidad.php">📤 Actualizar Cantidad</a></li>
+                <li><a href="../admin/compras_personas.php">👥 Vendedores</a></li>
+                <li><a href="../admin/resumen_diario.php">🫘 Compras de Café</a></li>
                 <li><a href="../logout.php">🚪 Cerrar Sesión</a></li>
             </ul>
         </nav>

@@ -1,59 +1,82 @@
 <?php
+session_start();
 include("../../config/conexion.php");
 
-// Obtener la fecha (por defecto la actual)
+// =============================
+// VALIDAR SESIÓN Y SEDE
+// =============================
+if (!isset($_SESSION['usuario'])) {
+    die("⛔ Acceso no autorizado.");
+}
+
+$sede_id = $_SESSION['usuario']['sede_id'] ?? null;
+
+if (!$sede_id) {
+    die("❌ No se detectó la sede del usuario.");
+}
+
+// =============================
+// OBTENER FECHA
+// =============================
 $fecha_busqueda = $_GET['fecha'] ?? date('Y-m-d');
 
-// Validar formato de fecha (YYYY-MM-DD)
+// Validar fecha
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha_busqueda)) {
     $fecha_busqueda = date('Y-m-d');
 }
 
-// === CONSULTAS ===
+// =============================
+// CONSULTAS FILTRADAS POR SEDE
+// =============================
 
-// Totales de CAFÉ
+// --- Totales de CAFÉ ---
 $stmt_cafe = $conn->prepare("
     SELECT tipo_cafe, SUM(peso) AS total_peso
     FROM compras_cafe
-    WHERE DATE(fecha) = ? 
+    WHERE DATE(fecha) = ?
+      AND sede_id = ?
       AND tipo_cafe NOT LIKE '%CACAO%'
     GROUP BY tipo_cafe
 ");
-$stmt_cafe->bind_param("s", $fecha_busqueda);
+$stmt_cafe->bind_param("si", $fecha_busqueda, $sede_id);
 $stmt_cafe->execute();
 $result_cafe = $stmt_cafe->get_result();
 
-// Total general de café
+// Total general café
 $stmt_total_cafe = $conn->prepare("
     SELECT SUM(peso) AS total
     FROM compras_cafe
-    WHERE DATE(fecha) = ? 
+    WHERE DATE(fecha) = ?
+      AND sede_id = ?
       AND tipo_cafe NOT LIKE '%CACAO%'
 ");
-$stmt_total_cafe->bind_param("s", $fecha_busqueda);
+$stmt_total_cafe->bind_param("si", $fecha_busqueda, $sede_id);
 $stmt_total_cafe->execute();
 $total_cafe = $stmt_total_cafe->get_result()->fetch_assoc()['total'] ?? 0;
 
-// Totales de CACAO
+
+// --- Totales de CACAO ---
 $stmt_cacao = $conn->prepare("
     SELECT tipo_cafe, SUM(peso) AS total_peso
     FROM compras_cafe
-    WHERE DATE(fecha) = ? 
+    WHERE DATE(fecha) = ?
+      AND sede_id = ?
       AND tipo_cafe LIKE '%CACAO%'
     GROUP BY tipo_cafe
 ");
-$stmt_cacao->bind_param("s", $fecha_busqueda);
+$stmt_cacao->bind_param("si", $fecha_busqueda, $sede_id);
 $stmt_cacao->execute();
 $result_cacao = $stmt_cacao->get_result();
 
-// Total general de cacao
+// Total general cacao
 $stmt_total_cacao = $conn->prepare("
     SELECT SUM(peso) AS total
     FROM compras_cafe
-    WHERE DATE(fecha) = ? 
+    WHERE DATE(fecha) = ?
+      AND sede_id = ?
       AND tipo_cafe LIKE '%CACAO%'
 ");
-$stmt_total_cacao->bind_param("s", $fecha_busqueda);
+$stmt_total_cacao->bind_param("si", $fecha_busqueda, $sede_id);
 $stmt_total_cacao->execute();
 $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
 ?>
@@ -61,7 +84,7 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Reporte Diario Café y Cacao</title>
+  <title>Reporte Diario Café y Cacao - Multisede</title>
   <link rel="stylesheet" href="../assets/css/admin/reporte_cafe.css">
   <link rel="icon" type="image/png" href="../assets/img/coffe1.png">
 </head>
@@ -78,7 +101,7 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
 
     <h3>Compras registradas el <span><?= htmlspecialchars($fecha_busqueda) ?></span></h3>
 
-    <!-- === SECCIÓN CAFÉ === -->
+    <!-- === CAFÉ === -->
     <h4>☕ Totales de Café</h4>
     <table id="tabla-cafe">
       <thead>
@@ -101,7 +124,7 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
       </tbody>
     </table>
 
-    <!-- === SECCIÓN CACAO === -->
+    <!-- === CACAO === -->
     <h4>🍫 Totales de Cacao</h4>
     <table id="tabla-cacao">
       <thead>
@@ -124,7 +147,7 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
       </tbody>
     </table>
 
-    <!-- === TOTALES POR SEPARADO === -->
+    <!-- === FINAL === -->
     <div class="totales-separados">
       <p><strong>☕ Total general de Café:</strong> <?= number_format($total_cafe, 2) ?> kg</p>
       <p><strong>🍫 Total general de Cacao:</strong> <?= number_format($total_cacao, 2) ?> kg</p>
@@ -137,7 +160,6 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
   </div>
 
   <script>
-  // Exportar tabla a Excel (todo el contenido)
   function exportarExcel() {
     const fecha = "<?= $fecha_busqueda ?>";
     const contenido = `
@@ -161,5 +183,6 @@ $total_cacao = $stmt_total_cacao->get_result()->fetch_assoc()['total'] ?? 0;
     enlace.click();
   }
   </script>
+
 </body>
 </html>

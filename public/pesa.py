@@ -1,4 +1,3 @@
-
 import serial
 import mysql.connector
 import pandas as pd
@@ -6,13 +5,14 @@ from datetime import datetime
 import os
 import threading
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, ttk
+import webbrowser
 
 # -----------------------------------
 # CONFIGURACIÓN
 # -----------------------------------
 
-PUERTO_BASCULA = "COM3"  # Cambia si tu báscula usa otro puerto
+PUERTO_BASCULA = "COM3"
 BAUDIOS = 9600
 
 DB_CONFIG = {
@@ -22,133 +22,177 @@ DB_CONFIG = {
     "database": "inventario_multisede"
 }
 
-RUTA_EXCEL = r"C:\Users\MARIO TROCHEZ\Escritorio\base de datos celeste\compras_enero_agosto_2024.xlsx"
+# Lista temporal de productos antes de guardar
+productos = []
 
 # -----------------------------------
-# FUNCIONES PRINCIPALES
+# FUNCIONES
 # -----------------------------------
 
-def registrar_peso(nombre, cedula, tipo_cafe, peso, valor_kilo):
-    """Guarda los datos en MySQL y Excel"""
-    fecha = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    valor_total = peso * valor_kilo
-
-    # Guardar en MySQL
+def agregar_producto():
     try:
+        tipo_cafe = tipo_var.get()
+        peso = float(peso_var.get())
+        valor_kilo = float(valor_entry.get())
+        valor_total = peso * valor_kilo
+
+        productos.append({
+            "tipo": tipo_cafe,
+            "peso": peso,
+            "valor_kilo": valor_kilo,
+            "valor_total": valor_total
+        })
+
+        tabla.insert("", "end", values=(tipo_cafe, peso, valor_kilo, valor_total))
+
+        peso_var.set("")
+        valor_entry.delete(0, tk.END)
+
+    except:
+        messagebox.showerror("Error", "Revisa los datos antes de agregar.")
+
+
+def finalizar_compra():
+    try:
+        nombre = nombre_entry.get()
+        apellido = apellido_entry.get()
+        cedula = cedula_entry.get()
+
+        if not nombre or not apellido or not cedula:
+            messagebox.showwarning("Campos vacíos", "Complete los datos del cliente.")
+            return
+
+        if len(productos) == 0:
+            messagebox.showwarning("Sin productos", "Agregue al menos un producto.")
+            return
+
         conn = mysql.connector.connect(**DB_CONFIG)
         cursor = conn.cursor()
-        cursor.execute("""
-            INSERT INTO compras_cafe (nombre, cedula, tipo_cafe, peso, valor_kilo, valor_total, fecha)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-        """, (nombre, cedula, tipo_cafe, peso, valor_kilo, valor_total, fecha))
+
+        for item in productos:
+            cursor.execute("""
+                INSERT INTO compras_cafe (nombre, apellido, cedula, tipo_cafe, peso, valor_kilo, valor_total, fecha)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+            """, (nombre, apellido, cedula, item["tipo"], item["peso"], item["valor_kilo"], item["valor_total"]))
+
         conn.commit()
         cursor.close()
         conn.close()
-        print("✅ Registro guardado en MySQL")
-    except Exception as e:
-        print("⚠️ Error al guardar en MySQL:", e)
 
-    # Guardar en Excel
-    try:
-        if os.path.exists(RUTA_EXCEL):
-            df = pd.read_excel(RUTA_EXCEL)
-        else:
-            df = pd.DataFrame(columns=["Nombre", "Cédula", "Tipo de Café", "Peso (kg)", "Valor Kilo", "Valor Total", "Fecha"])
+        messagebox.showinfo("✔ Compra registrada", "Los productos fueron guardados correctamente.")
 
-        nuevo = pd.DataFrame({
-            "Nombre": [nombre],
-            "Cédula": [cedula],
-            "Tipo de Café": [tipo_cafe],
-            "Peso (kg)": [peso],
-            "Valor Kilo": [valor_kilo],
-            "Valor Total": [valor_total],
-            "Fecha": [fecha]
-        })
+        productos.clear()
+        tabla.delete(*tabla.get_children())
 
-        df = pd.concat([df, nuevo], ignore_index=True)
-        df.to_excel(RUTA_EXCEL, index=False)
-        print("✅ Registro guardado en Excel")
+        url = f"http://localhost/inventario_multisede/public/admin/ticket_compra.php?cedula={cedula}"
+        webbrowser.open(url)
 
     except Exception as e:
-        print("⚠️ Error al guardar en Excel:", e)
+        messagebox.showerror("Error", str(e))
 
 
 def leer_bascula():
-    """Lee el peso desde la báscula en un hilo separado"""
     try:
         with serial.Serial(PUERTO_BASCULA, BAUDIOS, timeout=1) as bascula:
             while True:
                 linea = bascula.readline().decode().strip()
                 if linea:
                     peso_var.set(linea)
-    except Exception as e:
+    except:
         peso_var.set("Error")
-        print("⚠️ No se pudo conectar a la báscula:", e)
 
-
-def guardar_datos():
-    """Guarda los datos cuando se presiona el botón"""
-    try:
-        nombre = nombre_entry.get()
-        cedula = cedula_entry.get()
-        tipo_cafe = tipo_entry.get()
-        peso = float(peso_var.get())
-        valor_kilo = float(valor_entry.get())
-
-        if not nombre or not cedula or not tipo_cafe:
-            messagebox.showwarning("Campos vacíos", "Por favor completa todos los campos.")
-            return
-
-        registrar_peso(nombre, cedula, tipo_cafe, peso, valor_kilo)
-        messagebox.showinfo("Registro exitoso", "✅ Datos guardados correctamente.")
-    except ValueError:
-        messagebox.showerror("Error", "El peso o valor por kilo no son válidos.")
-    except Exception as e:
-        messagebox.showerror("Error inesperado", str(e))
 
 # -----------------------------------
-# INTERFAZ GRÁFICA (Tkinter)
+# INTERFAZ GRÁFICA
 # -----------------------------------
 
 ventana = tk.Tk()
 ventana.title("📦 Comercializadora Café Esperanza")
-ventana.geometry("400x450")
-ventana.config(bg="#F5F7FA")
+ventana.geometry("600x700")
+ventana.config(bg="#E9ECF1")
 
-tk.Label(ventana, text="☕ REGISTRO DE COMPRAS", font=("Arial", 14, "bold"), bg="#F5F7FA", fg="#0078d7").pack(pady=10)
+# --- TÍTULO ---
+tk.Label(
+    ventana,
+    text="☕ REGISTRO DE COMPRA",
+    font=("Calibri", 20, "bold"),
+    bg="#E9ECF1",
+    fg="#2B5C8A"
+).pack(pady=20)
 
-frame = tk.Frame(ventana, bg="#F5F7FA")
-frame.pack(pady=10)
+# --- CONTENEDOR CLIENTE ---
+frame_cliente = tk.LabelFrame(ventana, text="Datos del Cliente", bg="white", font=("Calibri", 12, "bold"))
+frame_cliente.pack(padx=20, pady=10, fill="both")
 
-# Campos
-tk.Label(frame, text="Nombre:", bg="#F5F7FA").grid(row=0, column=0, sticky="w")
-nombre_entry = tk.Entry(frame, width=30)
+PADX, PADY = 15, 10
+
+tk.Label(frame_cliente, text="Nombre:", bg="white").grid(row=0, column=0, sticky="w", padx=PADX, pady=PADY)
+nombre_entry = tk.Entry(frame_cliente, width=30)
 nombre_entry.grid(row=0, column=1)
 
-tk.Label(frame, text="Cédula:", bg="#F5F7FA").grid(row=1, column=0, sticky="w")
-cedula_entry = tk.Entry(frame, width=30)
-cedula_entry.grid(row=1, column=1)
+tk.Label(frame_cliente, text="Apellido:", bg="white").grid(row=1, column=0, sticky="w", padx=PADX, pady=PADY)
+apellido_entry = tk.Entry(frame_cliente, width=30)
+apellido_entry.grid(row=1, column=1)
 
-tk.Label(frame, text="Tipo de café:", bg="#F5F7FA").grid(row=2, column=0, sticky="w")
-tipo_entry = tk.Entry(frame, width=30)
-tipo_entry.grid(row=2, column=1)
+tk.Label(frame_cliente, text="Cédula:", bg="white").grid(row=2, column=0, sticky="w", padx=PADX, pady=PADY)
+cedula_entry = tk.Entry(frame_cliente, width=30)
+cedula_entry.grid(row=2, column=1)
 
-tk.Label(frame, text="Peso leído (kg):", bg="#F5F7FA").grid(row=3, column=0, sticky="w")
+# --- CONTENEDOR PRODUCTOS ---
+frame_producto = tk.LabelFrame(ventana, text="Agregar Producto", bg="white", font=("Calibri", 12, "bold"))
+frame_producto.pack(padx=20, pady=10, fill="both")
+
+tk.Label(frame_producto, text="Tipo de café:", bg="white").grid(row=0, column=0, padx=PADX, pady=PADY)
+tipo_var = tk.StringVar()
+tipo_var.set("R")
+opciones = ["R", "P1", "St1", "St2", "Cacao"]
+tipo_dropdown = tk.OptionMenu(frame_producto, tipo_var, *opciones)
+tipo_dropdown.config(width=20)
+tipo_dropdown.grid(row=0, column=1)
+
+tk.Label(frame_producto, text="Peso leído (kg):", bg="white").grid(row=1, column=0, padx=PADX, pady=PADY)
 peso_var = tk.StringVar()
-peso_label = tk.Label(frame, textvariable=peso_var, width=28, bg="white", relief="sunken")
-peso_label.grid(row=3, column=1)
+peso_label = tk.Label(frame_producto, textvariable=peso_var, width=22, bg="#F5F5F5", relief="sunken")
+peso_label.grid(row=1, column=1)
 
-tk.Label(frame, text="Valor por kilo ($):", bg="#F5F7FA").grid(row=4, column=0, sticky="w")
-valor_entry = tk.Entry(frame, width=30)
-valor_entry.grid(row=4, column=1)
+tk.Label(frame_producto, text="Valor por kilo ($):", bg="white").grid(row=2, column=0, padx=PADX, pady=PADY)
+valor_entry = tk.Entry(frame_producto, width=25)
+valor_entry.grid(row=2, column=1)
 
-# Botón guardar
-tk.Button(ventana, text="💾 Guardar Registro", command=guardar_datos, bg="#0078d7", fg="white", width=25, height=2).pack(pady=20)
+tk.Button(
+    frame_producto,
+    text="➕ Agregar Producto",
+    command=agregar_producto,
+    bg="#2B5C8A",
+    fg="white",
+    font=("Calibri", 12, "bold"),
+    width=20
+).grid(row=3, column=0, columnspan=2, pady=15)
 
-# Footer
-tk.Label(ventana, text="Comercializadora Café Esperanza\ Cauca", bg="#F5F7FA", fg="gray").pack(pady=10)
+# --- TABLA DE PRODUCTOS ---
+frame_tabla = tk.LabelFrame(ventana, text="Productos Registrados", bg="white", font=("Calibri", 12, "bold"))
+frame_tabla.pack(padx=20, pady=10, fill="both")
 
-# Hilo para leer báscula
+columnas = ("Tipo", "Peso", "Valor Kilo", "Total")
+tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings", height=8)
+
+for col in columnas:
+    tabla.heading(col, text=col)
+    tabla.column(col, width=120)
+
+tabla.pack(fill="both", padx=10, pady=10)
+
+# --- BOTÓN FINALIZAR ---
+tk.Button(
+    ventana,
+    text="💾 Finalizar Compra",
+    command=finalizar_compra,
+    bg="#1E802F",
+    fg="white",
+    font=("Calibri", 16, "bold"),
+    width=25,
+    height=2
+).pack(pady=20)
+
 threading.Thread(target=leer_bascula, daemon=True).start()
-
 ventana.mainloop()

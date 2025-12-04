@@ -1,35 +1,74 @@
 <?php
 include("../../config/conexion.php");
+session_start();
 
-// Obtener la fecha (por defecto hoy)
+if (!isset($_SESSION['usuario']['sede_id'])) {
+    die("❌ No se detectó la sede del usuario.");
+}
+
+$sede_id = $_SESSION['usuario']['sede_id'];
+
+// ------------------------------
+// OBTENER FILTROS
+// ------------------------------
 $fecha_busqueda = $_GET['fecha'] ?? date('Y-m-d');
+$cedula_busqueda = $_GET['cedula'] ?? "";
 
 // Validar formato de fecha
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha_busqueda)) {
     $fecha_busqueda = date('Y-m-d');
 }
 
-// 🔹 Consulta principal con parámetros preparados
-$stmt = $conn->prepare("
-    SELECT nombre, apellido, cedula, tipo_cafe, peso, valor_kilo, total, fecha
-    FROM compras_cafe
-    WHERE DATE(fecha) = ?
-    ORDER BY fecha DESC
-");
-$stmt->bind_param("s", $fecha_busqueda);
+// ------------------------------
+// CONSULTA PRINCIPAL
+// ------------------------------
+$query = "
+    SELECT id, nombre, apellido, cedula, tipo_cafe, peso, valor_kilo, total, fecha
+    FROM compras_cafe 
+    WHERE sede_id = ?
+";
+
+$paramTypes = "i";
+$params = [ $sede_id ];
+
+if (!empty($cedula_busqueda)) {
+    $query .= " AND cedula = ? ORDER BY fecha DESC";
+    $paramTypes .= "s";
+    $params[] = $cedula_busqueda;
+} else {
+    $query .= " AND DATE(fecha) = ? ORDER BY fecha DESC";
+    $paramTypes .= "s";
+    $params[] = $fecha_busqueda;
+}
+
+$stmt = $conn->prepare($query);
+$stmt->bind_param($paramTypes, ...$params);
 $stmt->execute();
 $result = $stmt->get_result();
 
-// 🔹 Total general pagado del día
-$stmt_total = $conn->prepare("
-    SELECT SUM(total) AS total_pagado
-    FROM compras_cafe
-    WHERE DATE(fecha) = ?
-");
-$stmt_total->bind_param("s", $fecha_busqueda);
+// ------------------------------
+// TOTAL PAGADO
+// ------------------------------
+if (!empty($cedula_busqueda)) {
+    $stmt_total = $conn->prepare("
+        SELECT SUM(total) AS total_pagado 
+        FROM compras_cafe 
+        WHERE cedula = ? AND sede_id = ?
+    ");
+    $stmt_total->bind_param("si", $cedula_busqueda, $sede_id);
+} else {
+    $stmt_total = $conn->prepare("
+        SELECT SUM(total) AS total_pagado 
+        FROM compras_cafe 
+        WHERE DATE(fecha) = ? AND sede_id = ?
+    ");
+    $stmt_total->bind_param("si", $fecha_busqueda, $sede_id);
+}
+
 $stmt_total->execute();
 $res_total = $stmt_total->get_result();
 $total_pagado = $res_total->fetch_assoc()['total_pagado'] ?? 0;
+
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -41,16 +80,32 @@ $total_pagado = $res_total->fetch_assoc()['total_pagado'] ?? 0;
 </head>
 <body>
   <div class="reporte-container">
-    <h2>👥 Registro de Compras de Café por Persona</h2>
+    <h2>👥 Registro de Compras de Café</h2>
 
+    <!-- FORMULARIO DE BÚSQUEDA -->
     <form method="GET" class="form-fecha">
-      <label for="fecha">Selecciona una fecha:</label>
-      <input type="date" id="fecha" name="fecha" value="<?= htmlspecialchars($fecha_busqueda) ?>" required>
+      <div>
+        <label for="fecha">Buscar por fecha:</label>
+        <input type="date" id="fecha" name="fecha" value="<?= htmlspecialchars($fecha_busqueda) ?>">
+      </div>
+
+      <div>
+        <label for="cedula">Buscar por cédula:</label>
+        <input type="text" id="cedula" name="cedula" placeholder="Ej: 123456789" value="<?= htmlspecialchars($cedula_busqueda) ?>">
+      </div>
+
       <button type="submit" class="btn-buscar">Buscar</button>
       <a href="panel.php" class="btn-volver">⬅ Volver</a>
     </form>
 
-    <h3>Compras registradas el <span><?= htmlspecialchars($fecha_busqueda) ?></span></h3>
+    <h3>
+      Resultados 
+      <?php if (!empty($cedula_busqueda)): ?>
+        para la cédula <span><?= htmlspecialchars($cedula_busqueda) ?></span>
+      <?php else: ?>
+        del día <span><?= htmlspecialchars($fecha_busqueda) ?></span>
+      <?php endif; ?>
+    </h3>
 
     <table id="tabla-compras">
       <thead>
@@ -63,6 +118,7 @@ $total_pagado = $res_total->fetch_assoc()['total_pagado'] ?? 0;
           <th>Valor Kilo</th>
           <th>Total Pagado</th>
           <th>Hora</th>
+          <th>Recibo</th>
         </tr>
       </thead>
       <tbody>
@@ -77,18 +133,24 @@ $total_pagado = $res_total->fetch_assoc()['total_pagado'] ?? 0;
             <td>$<?= number_format($row['valor_kilo'], 0) ?></td>
             <td><strong>$<?= number_format($row['total'], 0) ?></strong></td>
             <td><?= date('H:i:s', strtotime($row['fecha'])) ?></td>
+
+            <td>
+                <a class="btn-recibo" 
+                   href="generar_recibo.php?id=<?= $row['id'] ?>" 
+                   target="_blank">📄 Descargar</a>
+            </td>
           </tr>
           <?php endwhile; ?>
         <?php else: ?>
           <tr>
-            <td colspan="8">No hay compras registradas en esta fecha.</td>
+            <td colspan="9">No hay compras registradas.</td>
           </tr>
         <?php endif; ?>
       </tbody>
     </table>
 
     <div class="total-general">
-      💰 <strong>Total pagado el <?= htmlspecialchars($fecha_busqueda) ?>:</strong>
+      💰 <strong>Total:</strong>
       <span>$<?= number_format($total_pagado, 0) ?></span>
     </div>
 
@@ -99,26 +161,25 @@ $total_pagado = $res_total->fetch_assoc()['total_pagado'] ?? 0;
   </div>
 
   <script>
-  // Exportar tabla a Excel (versión mejorada con título y totales)
   function exportarExcel() {
-    const fecha = "<?= $fecha_busqueda ?>";
     const tabla = document.getElementById('tabla-compras').outerHTML;
     const contenido = `
       <html>
         <head><meta charset="UTF-8"></head>
         <body>
-          <h2>Registro de Compras de Café por Persona - ${fecha}</h2>
+          <h2>Registro de Compras de Café</h2>
           ${tabla}
-          <p><strong>Total pagado:</strong> $<?= number_format($total_pagado, 0) ?></p>
+          <p><strong>Total:</strong> $<?= number_format($total_pagado, 0) ?></p>
         </body>
       </html>`;
     
     const blob = new Blob([contenido], { type: 'application/vnd.ms-excel' });
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(blob);
-    enlace.download = 'compras_cafe_' + fecha + '.xls';
+    enlace.download = 'compras_cafe.xls';
     enlace.click();
   }
   </script>
+
 </body>
 </html>
