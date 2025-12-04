@@ -3,11 +3,11 @@ session_start();
 require_once "../config/conexion.php";
 
 // Si ya hay sesión iniciada, redirigir
-if (isset($_SESSION['usuario'])) {
+if (isset($_SESSION['usuario']) && is_array($_SESSION['usuario'])) {
     if ($_SESSION['usuario']['rol'] === 'admin') {
-        header("Location: admin/panel.php");
+        header("Location: ../public/admin/panelA.php");
     } else {
-        header("Location: sede/panel.php");
+        header("Location: ../public/sede/panels.php");
     }
     exit;
 }
@@ -38,9 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Redirigir según el rol
             if ($user['rol'] === 'admin') {
-                header("Location: admin/panel.php");
+                header("Location: ../public/admin/panelA.php");
             } else {
-                header("Location: sede/panel.php");
+                header("Location: ../public/sede/panels.php");
             }
             exit;
         } else {

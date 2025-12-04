@@ -1,0 +1,192 @@
+<?php
+require_once __DIR__ . "/../config/conexion.php";
+date_default_timezone_set("America/Bogota");
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Picqer\Barcode\BarcodeGeneratorPNG;
+
+$factura = $_GET['factura'] ?? null;
+
+if (!$factura) {
+    die("⚠️ No se especificó factura.");
+}
+
+// Obtener registros de la factura
+$sql = "SELECT * FROM compras_cafe WHERE factura = ?";
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("s", $factura);
+$stmt->execute();
+$result = $stmt->get_result();
+
+// Primer registro
+$compra = $result->fetch_assoc();
+
+if (!$compra) {
+    die("❌ No se encontraron productos para esta factura.");
+}
+
+// Volver al inicio para recorrer
+$result->data_seek(0);
+
+// -------------------------------------------------------------------
+// 🔹 CALCULAR PESO TOTAL, TOTAL PAGADO Y CÓDIGOS
+// -------------------------------------------------------------------
+$peso_total = 0;
+$pagado_total = 0;
+$codigos_productos = [];
+
+// Lista de tipos de café que usan código 273
+$cafes_273 = ["R", "ST1", "ST2", "P1"];
+
+$result2 = $conn->prepare("SELECT tipo_cafe, peso, total FROM compras_cafe WHERE factura = ?");
+$result2->bind_param("s", $factura);
+$result2->execute();
+$res = $result2->get_result();
+
+while ($r = $res->fetch_assoc()) {
+
+    $tipo = strtoupper(trim($r['tipo_cafe']));
+
+    // Acumular peso y total
+    $peso_total += $r['peso'];
+    $pagado_total += $r['total'];
+
+    // Códigos según producto
+    if (in_array($tipo, $cafes_273)) {
+        $codigos_productos[] = 273;
+    }
+
+    if ($tipo === "CACAO") {
+        $codigos_productos[] = 279;
+    }
+}
+
+// Eliminar códigos repetidos
+$codigos_productos = array_unique($codigos_productos);
+
+// Convertir códigos a cadena "273,279"
+$cadena_codigos = implode(",", $codigos_productos);
+
+// -------------------------------------------------------------------
+// 🔹 CADENA PARA EL CÓDIGO DE BARRAS
+// -------------------------------------------------------------------
+$cadena_codigo =
+    $cadena_codigos . "|" .
+    strtoupper($compra['nombre']) . "|" .
+    strtoupper($compra['apellido']) . "|" .
+    $compra['cedula'] . "|" .
+    $peso_total . "|" .
+    $pagado_total;
+
+// -------------------------------------------------------------------
+// 🔹 GENERAR CÓDIGO DE BARRAS PNG
+// -------------------------------------------------------------------
+$generator = new BarcodeGeneratorPNG();
+$barcodeData = $generator->getBarcode($cadena_codigo, $generator::TYPE_CODE_128);
+
+$barcodeFile = "barcode_{$factura}.png";
+file_put_contents($barcodeFile, $barcodeData);
+
+?>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ticket de Compra - Café Esperanza</title>
+
+<style>
+body {
+    font-family: monospace;
+    width: 280px;
+    margin: 0 auto;
+    font-size: 12px;
+    text-align: center;
+}
+h3 { margin: 5px 0; }
+p { margin: 3px 0; }
+hr {
+    border: 0;
+    border-top: 1px dashed #000;
+    margin: 5px 0;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+table th, table td {
+    padding: 3px 0;
+    border-bottom: 1px dashed #000;
+}
+th { font-weight: bold; }
+@media print {
+    button { display: none !important; }
+    body { margin: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGO -->
+<img src="../assets/img/logo.jpg" style="width:170px; margin-top:5px;">
+
+<h3>COMERCIALIZADORA LA ESPERANZA</h3>
+<p>NIT: 10.487.968-0</p>
+<p>CR 13 #1-25 BRR MORALES DUQUE</p>
+<p>Santander de Quilichao - Cauca</p>
+<p>Tel: 312 8083263</p>
+
+<hr>
+
+<p style="text-align:left;">
+<strong>Vendedor:</strong> <?= $compra['nombre'] . " " . $compra['apellido'] ?><br>
+<strong>Cédula:</strong> <?= $compra['cedula'] ?><br>
+<strong>Grupo:</strong> <?= strtoupper($compra['grupo']) ?><br>
+<strong>Factura:</strong> <?= $factura ?><br>
+<strong>Fecha:</strong> <?= date("d/m/Y h:i:s A") ?>
+</p>
+
+<hr>
+
+<table>
+    <tr>
+        <th style="text-align:left;">Prod</th>
+        <th>Peso</th>
+        <th>$/kg</th>
+        <th>Total</th>
+    </tr>
+
+<?php 
+$total_general = 0;
+$result->data_seek(0);
+
+while($row = $result->fetch_assoc()) { ?>
+<tr>
+    <td style="text-align:left;"><?= strtoupper($row['tipo_cafe']) ?></td>
+    <td><?= number_format($row['peso'], 2) ?></td>
+    <td>$<?= number_format($row['valor_kilo'], 0) ?></td>
+    <td>$<?= number_format($row['total'], 0) ?></td>
+</tr>
+<?php $total_general += $row['total']; } ?>
+</table>
+
+<hr>
+
+<h3 style="font-size:14px;">TOTAL: $<?= number_format($total_general, 0) ?></h3>
+
+<hr>
+
+<!-- 🔹 CÓDIGO DE BARRAS -->
+<img src="<?= $barcodeFile ?>" style="width:100%; margin-top:5px;">
+<p style="font-size:10px;"><?= $cadena_codigo ?></p>
+
+<hr>
+
+<p>Gracias por su entrega 🌿<br>Comercializadora La Esperanza</p>
+
+<br>
+
+<button onclick="window.print()">🖨️ Imprimir Ticket</button>
+
+</body>
+</html>
